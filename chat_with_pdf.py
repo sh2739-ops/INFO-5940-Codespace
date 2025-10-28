@@ -46,7 +46,7 @@ def docs_to_vectorstore(doc_dict):
 
 # -------- UI State Setup --------
 st.set_page_config(page_title="📝 File Q&A", layout="wide")
-st.title("📝 Chat with Your Files")
+st.title("📚 RAG-narok: Chat with Your Docs")
 
 if "messages" not in st.session_state:
     st.session_state.messages = [{"role": "assistant", "content": "Ask something about the uploaded files."}]
@@ -156,6 +156,7 @@ elif question and not st.session_state.index:
 
 # -------- Clear Button --------
 if st.session_state.docs or uploaded:
-    if st.button("🔄 Clear All"):
-        st.session_state.reset = True
+    if st.button("Thanos Snap (Reset) 🫰"):
+        st.session_state["clear_triggered"] = True
         st.rerun()
+
