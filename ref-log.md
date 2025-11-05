@@ -1,1 +1,8 @@
+Building this multi-agent workflow gave me a much clearer understanding of how separate AI roles can cooperate to produce stronger results. Instead of one large model trying to do everything, splitting the process into a Planner Agent and a Reviewer Agent made the logic easier to follow and control. The Planner focuses on generating structured, day-by-day itineraries, while the Reviewer checks details, costs, and feasibility using a live search tool. Seeing how they interact helped me think more about workflow design—especially how to define each agent’s responsibility and how information passes between them.
 
+Challenges. One of the hardest parts was getting the prompts right. Early outputs were inconsistent or too generic, so I rewrote the instructions to be very specific about timing, budgets, and formatting. Managing asynchronous calls in Streamlit was another challenge: the UI would sometimes freeze when both agents ran. I fixed this by keeping the tool logger lightweight and using simple async functions. The Tavily API also needed careful error handling, since missing keys or slow responses could break the review step.
+
+Design choices. I treated the Reviewer as a fact-checking editor who writes feedback in three sections: validated plan, delta list, and evidence. That clear structure made the system’s reasoning easier to understand. I also liked showing tool activity live in the sidebar—it feels transparent and helps users trust the process.
+
+External tools or GenAI assistance.
+I used OpenAI’s GPT models to help me polish my prompts, rephrase instructions for clarity, and troubleshoot some Python syntax issues.

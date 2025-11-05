@@ -160,12 +160,11 @@ Behavior and requirements:
 Output: a single string with the full itinerary. Do not call any tools.
 """
 
-
 reviewer_agent = Agent(
     name="Reviewer Agent",
     model="openai.gpt-4o",
     instructions=REVIEWER_INSTRUCTIONS.strip(),
-    tools=[internet_search]  # ensure this is a list
+    tools=[internet_search]  # ensure this is a list so the tool is available
 )
 
 planner_agent = Agent(
@@ -173,7 +172,6 @@ planner_agent = Agent(
     model="openai.gpt-4o",
     instructions=PLANNER_INSTRUCTIONS.strip(),
 )
-
 # END SOLUTION
 
 
@@ -186,6 +184,12 @@ def extract_text(result_obj: Any) -> str:
     Pull a usable string from the Runner result in a tolerant way.
     Your Runner may expose final_output, text, or __str__.
     """
+    return (
+        getattr(result_obj, "final_output", None)
+        or getattr(result_obj, "text", None)
+        or str(result_obj)
+    )
+
 
 def run_planner(user_text: str) -> str:
     """Run the Planner and return its itinerary text."""
@@ -197,11 +201,16 @@ def run_reviewer(plan_text: str) -> str:
     """Run the Reviewer on the planner’s output and return validated text."""
     result = asyncio.run(Runner.run(reviewer_agent, plan_text))
     return extract_text(result)
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Streamlit UI
 # ──────────────────────────────────────────────────────────────────────────────
 
 st.set_page_config(page_title="Travel Planner", page_icon="✈️")
+
+st.title("✈️ Multi-Agent Travel Planner")
+st.caption("Planner → Reviewer (with live tool calls in the sidebar)")
 
 # Sidebar: session controls + examples + dev panel
 with st.sidebar:
