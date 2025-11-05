@@ -125,18 +125,47 @@ def internet_search(query: str) -> str:
 
 # BEGIN SOLUTION
 REVIEWER_INSTRUCTIONS = """
+You are the Reviewer Agent. Your job is to validate, fact-check and improve an itinerary produced by the Planner Agent.
 
+Behavior and requirements:
+- Carefully inspect the planner's day-by-day itinerary for feasibility, internal consistency, safety, and pacing.
+- For each day and each activity, check realistic opening hours, expected ticket prices (or typical entry cost ranges), and travel times between locations.
+- Identify any unrealistic or conflicting activities (e.g., two attractions at the same time across town, impossible transit time, closed-on-weekend items) and explain why they're problematic.
+- Produce a "Delta List": a numbered list of concrete suggested changes with a short reason for each change and a clear, actionable replacement (for example: "Move Museum X from Day 2 morning to Day 3 afternoon because it's closed on Tuesdays; suggest alternative Y or adjust transit time by 45 min.").
+- Use the provided tool named `internet_search` for real-time fact-checking when needed. For any claim you verify with the tool include a one-line evidence note and short citation (tool preview or quoted line). Limit tool calls to the minimum necessary and summarize results.
+- Output format (strict):
+    1) "VALIDATED_PLAN": the original itinerary with inline corrections/comments (mark corrected lines with "[REVIEWER NOTE]").
+    2) "DELTA_LIST": numbered concrete fixes (each with a short reason and suggested replacement).
+    3) "EVIDENCE": list of tool-check summaries (what was searched, one-line result or URL snippet).
+
+Tone: be concise, constructive, and specific. When you cannot verify something because of insufficient info, state what extra detail you need (dates, exact cities, transit preferences, or arrival/departure times).
 """
 
 PLANNER_INSTRUCTIONS = """
+You are the Planner Agent. Produce a clear, structured, day-by-day travel itinerary from a short, vaguely-specified user prompt.
 
+Behavior and requirements:
+- Work entirely from your own knowledge (do NOT call external tools). The Planner drafts an initial itinerary only.
+- Produce a calendar-style itinerary (Day 1, Day 2, ...) that for each day includes:
+    * Date or relative day (e.g., Day 1)
+    * City / location cluster for that day
+    * Hour-by-hour schedule with approximate times (e.g., 09:00–11:30: Visit X)
+    * Short descriptions of activities and rationale tied to user interests
+    * Estimated cost per activity (rounded) and a daily subtotal
+    * Logistics notes (transport suggestions, travel time estimates, accommodation cluster suggestions)
+- Consider and respect user constraints: budget, dates (if provided), interests, pacing (fast/relaxed), group size, and accessibility needs.
+- If any necessary detail is missing (exact dates, airports, or mobility restrictions), state your assumptions at the top (1–2 short bullets) and proceed.
+- Present the plan in a clean, human-readable format using headings and bullet points so it is easy for the Reviewer Agent and a human user to follow.
+
+Output: a single string with the full itinerary. Do not call any tools.
 """
+
 
 reviewer_agent = Agent(
     name="Reviewer Agent",
     model="openai.gpt-4o",
     instructions=REVIEWER_INSTRUCTIONS.strip(),
-    tools=[]
+    tools=[internet_search]  # ensure this is a list
 )
 
 planner_agent = Agent(
@@ -157,12 +186,6 @@ def extract_text(result_obj: Any) -> str:
     Pull a usable string from the Runner result in a tolerant way.
     Your Runner may expose final_output, text, or __str__.
     """
-    return (
-        getattr(result_obj, "final_output", None)
-        or getattr(result_obj, "text", None)
-        or str(result_obj)
-    )
-
 
 def run_planner(user_text: str) -> str:
     """Run the Planner and return its itinerary text."""
@@ -174,16 +197,11 @@ def run_reviewer(plan_text: str) -> str:
     """Run the Reviewer on the planner’s output and return validated text."""
     result = asyncio.run(Runner.run(reviewer_agent, plan_text))
     return extract_text(result)
-
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Streamlit UI
 # ──────────────────────────────────────────────────────────────────────────────
 
 st.set_page_config(page_title="Travel Planner", page_icon="✈️")
-
-st.title("✈️ Multi-Agent Travel Planner")
-st.caption("Planner → Reviewer (with live tool calls in the sidebar)")
 
 # Sidebar: session controls + examples + dev panel
 with st.sidebar:
